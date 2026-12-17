@@ -26,7 +26,7 @@ import RequestEditForm from "../components/requests/RequestEditForm";
 
 import { requestsService } from "../services/requestsService";
 import type { BusinessRequest } from "../types/request";
-import { useLocation, useNavigate } from "react-router-dom";
+import { replace, useLocation, useNavigate } from "react-router-dom";
 import type { RequestAnalysis } from "../types/requestAnalysis";
 
 export default function RequestsPage() {
@@ -43,6 +43,7 @@ export default function RequestsPage() {
     const [searchTerm, setSearchTerm] = useState("")
     const [statusFilter, setStatusFilter] = useState("");
     const [sortOrder, setSortOrder] = useState("");
+    const [priorityFilter, setPriorityFilter] = useState("")
     
 
     const [loading, setLoading] = useState(true);
@@ -138,6 +139,14 @@ export default function RequestsPage() {
 
             if(!analyses || analysis.priority !== filterPriority){
                 return false;
+            }
+        }
+
+        if (priorityFilter){
+            const analysis = analyses[request.id];
+
+            if (!analysis || analysis.priority !== priorityFilter){
+                return false
             }
         }
 
@@ -256,6 +265,19 @@ export default function RequestsPage() {
         setSelectedRequest(null);
     }
 
+    const resetFilter = () => {
+        setSearchTerm("");
+        setStatusFilter("");
+        setPriorityFilter("");
+        setSortOrder("newest");
+
+        navigate(location.pathname, {
+            replace: true,
+            state: null,
+        });;
+    };
+
+
     return (
         <Box>
             <Box
@@ -311,6 +333,13 @@ export default function RequestsPage() {
                 >
                     Nuova richiesta
                 </Button>
+
+                <Button
+                    variant="outlined"
+                    color="secondary"
+                    onClick={resetFilter}>
+                        Azzera Filtri
+                    </Button>
             </Box>
 
             {error && (
@@ -346,6 +375,25 @@ export default function RequestsPage() {
                     <MenuItem value="converted">Convertita</MenuItem>
                     <MenuItem value="rejected">Rifiutata</MenuItem>
 
+                </Select>
+            </FormControl>
+
+            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                <InputLabel id="priority-filter-label">
+                    Filtra per priorità AI
+                </InputLabel>
+
+                <Select
+                    labelId="priority-filter-label"
+                    value={priorityFilter}
+                    label="Filtra per priorità AI"
+                    onChange={(event) => setPriorityFilter(event.target.value)}
+                >
+                    <MenuItem value="">Tutte le priorità</MenuItem>
+                    <MenuItem value="urgent">Urgente</MenuItem>
+                    <MenuItem value="high">Alta</MenuItem>
+                    <MenuItem value="medium">Media</MenuItem>
+                    <MenuItem value="low">Bassa</MenuItem>
                 </Select>
             </FormControl>
 
