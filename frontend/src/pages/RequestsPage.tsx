@@ -260,6 +260,7 @@ export default function RequestsPage() {
     function handleCloseDetails() {
         setDetailsOpen(false);
         setSelectedRequest(null);
+        setRefreshKey((prev) => prev + 1 )
     }
 
     function handleCloseEdit() {
@@ -522,6 +523,7 @@ export default function RequestsPage() {
             ) : (
                 <RequestTable
                     requests={paginatedRequests}
+                    analyses={analyses}
                     onDetails={handleDetails}
                     onEdit={handleEdit}
                     onDelete={handleDeleteClick}

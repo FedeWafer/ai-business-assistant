@@ -3,14 +3,18 @@ import type { BusinessRequest } from "../../types/request";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import type { RequestAnalysis } from "../../types/requestAnalysis";
 
 
 interface RequestTableProps {
     requests: BusinessRequest[];
+    analyses: Record<string, RequestAnalysis>;
     onDetails: (request: BusinessRequest) => void
     onEdit: ( request: BusinessRequest) => void
     onDelete: (request: BusinessRequest) => void
 }
+
+
 
 const statusLabels: Record<string, string> = {
     new: "Nuova",
@@ -31,11 +35,29 @@ const statusColors: Record<
     rejected: "error",
 };
 
+const priorityLabels: Record<string, string> = {
+    low: "Bassa",
+    medium: "Media",
+    high: "Alta",
+    urgent: "Urgente",
+};
+
+const priorityColors: Record<
+    string,
+    "success" | "info" | "warning" | "error"
+> = {
+    low: "success",
+    medium: "info",
+    high: "warning",
+    urgent: "error",
+};
+
 export default function RequestTable({
     requests,
     onDetails,
     onEdit,
     onDelete,
+    analyses,
 }: RequestTableProps){
     return(
         <TableContainer component={Paper} sx ={{ borderRadius: 2}}>
@@ -46,6 +68,9 @@ export default function RequestTable({
                         <TableCell>Oggetto</TableCell>
                         <TableCell>Provenienza</TableCell>
                         <TableCell>Stato</TableCell>
+                        <TableCell>Categoria AI</TableCell>
+                        <TableCell>Priorità AI</TableCell>
+                        <TableCell>Riepilogo AI</TableCell>
                         <TableCell>Data</TableCell>
                         <TableCell align="right">Azioni</TableCell>
                     </TableRow>
@@ -54,7 +79,7 @@ export default function RequestTable({
                 <TableBody>
                     {requests.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={6}>
+                            <TableCell colSpan={9}>
                                 <Box sx={{ py : 4, textAlign: "center"}}>
                                     <Typography color="text.secondary">
                                         Nessuna richiesta presente
@@ -76,6 +101,31 @@ export default function RequestTable({
 
                                 <TableCell>{request.subject}</TableCell>
                                 <TableCell>{request.source}</TableCell>
+
+                                <TableCell>
+                                    {analyses[request.id]?.category ?? "Non analizzata"}
+                                </TableCell>
+
+                                <TableCell>
+                                    {analyses[request.id] ? (
+                                        <Chip
+                                            size="small"
+                                            label={priorityLabels[analyses[request.id].priority]}
+                                            color={priorityColors[analyses[request.id].priority]}
+                                        />
+                                    ) : (
+                                        "Non analizzata"
+                                    )}
+                                </TableCell>
+
+                                <TableCell>
+                                    <Typography
+                                        variant="body2"
+                                        sx={{ maxWidth: 250 }}
+                                    >
+                                        {analyses[request.id]?.summary ?? "Nessun riepilogo"}
+                                    </Typography>
+                                </TableCell>
 
                                 <TableCell>
                                     <Chip 

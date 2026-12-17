@@ -75,10 +75,13 @@ function AnalysisContent({ analysis }: AnalysisContentProps) {
                     <Chip
                         label={priorityLabels[analysis.priority] ?? analysis.priority}
                         color={
-                            analysis.priority === "urgent" ||
-                                analysis.priority === "high"
+                            analysis.priority === "urgent"
                                 ? "error"
-                                : "primary"
+                                : analysis.priority === "high"
+                                    ? "warning"
+                                    : analysis.priority === "medium"
+                                        ? "info"
+                                        : "success"
                         }
                         size="small"
                     />
