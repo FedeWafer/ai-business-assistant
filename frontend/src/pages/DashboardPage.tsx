@@ -9,7 +9,7 @@ import type { BusinessRequest } from "../types/request";
 import type { FollowUp } from "../types/followUp";
 import { requestsService } from "../services/requestsService";
 import followUpService from "../services/followUpService";
-import { EventAvailable, HourglassEmpty, Inbox, WarningAmber } from "@mui/icons-material";
+import { EventAvailable, HourglassEmpty, Inbox, Psychology, WarningAmber } from "@mui/icons-material";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, Legend } from "recharts";
 import type { RequestAnalysis } from "../types/requestAnalysis";
 import { useNavigate } from "react-router-dom";
@@ -174,6 +174,16 @@ export default function DashboardPage() {
                 return requestDate >= date && requestDate < nextDate;
             }).length;
 
+            const analyzed = filteredRequests.filter((request) => {
+                const requestDate = new Date(request.created_at);
+
+                return (
+                    requestDate >= date &&
+                    requestDate < nextDate &&
+                    Boolean(latestAnalyses[request.id])
+                );
+            }).length;
+
             return {
                 periodo: period === 90
                     ? `Sett. ${index + 1}`
@@ -182,6 +192,7 @@ export default function DashboardPage() {
                         month: "short",
                     }),
                 richieste: total,
+                analizzateAI: analyzed,
             };
         }
     );
@@ -201,6 +212,15 @@ export default function DashboardPage() {
     const filteredPriorityAnalyses = filteredRequests.map(
         (request) => latestAnalyses[request.id]).filter(
             (analysis): analysis is RequestAnalysis => Boolean(analysis));
+
+
+    const analyzedRequests = filteredRequests.filter(
+        (request) => Boolean(latestAnalyses[request.id])
+    );
+
+    const analyzedPercentage = filteredRequests.length > 0
+        ? Math.round((analyzedRequests.length / filteredRequests.length) * 100)
+        :0
 
     const priorityDistribution = [
         {
@@ -230,6 +250,12 @@ export default function DashboardPage() {
         value: customers.length,
         icon: <PeopleIcon fontSize="large" />,
         path: "/customers"
+    },
+    {
+        label: "Richieste analizzate AI",
+        value: `${analyzedRequests.length} (${analyzedPercentage}%)`,
+        icon: <Psychology fontSize="large" />,
+        path: "/requests",
     },
     {
         label: "Nuovi Clienti questo mese",
@@ -381,6 +407,12 @@ export default function DashboardPage() {
                                 <Bar
                                     dataKey="richieste"
                                     fill="#7C3AED"
+                                    radius={[6, 6, 0, 0]}
+                                />
+                                <Bar
+                                    dataKey="analizzateAI"
+                                    name="Analizzate dall'AI"
+                                    fill="#10B981"
                                     radius={[6, 6, 0, 0]}
                                 />
                             </BarChart>
