@@ -42,6 +42,7 @@ export default function RequestsPage() {
     const [analyses, setAnalyses] = useState<Record<string, RequestAnalysis>>({});
     const [searchTerm, setSearchTerm] = useState("")
     const [statusFilter, setStatusFilter] = useState("");
+    const [sortOrder, setSortOrder] = useState("");
     
 
     const [loading, setLoading] = useState(true);
@@ -156,6 +157,40 @@ export default function RequestsPage() {
 
         return true;
     })
+
+    const priorityRank: Record<string, number> = {
+        low: 1,
+        medium: 2,
+        high: 3,
+        urgent: 4,
+    }
+
+
+    const sortedRequests = [...filteredRequests].sort((a, b) => {
+        const dateA = new Date(a.created_at).getTime();
+        const dateB = new Date(b.created_at).getTime();
+
+        const priorityA = priorityRank[analyses[a.id]?.priority ?? ""] ?? 0;
+        const priorityB = priorityRank[analyses[b.id]?.priority ?? ""] ?? 0;
+
+
+        switch (sortOrder) {
+            case "oldest":
+                return dateA - dateB;
+
+            case "priority_high":
+                return priorityB - priorityA;
+
+            case "priority_low":
+                return priorityA - priorityB;
+
+            case "newest":
+            default:
+                return dateB - dateA;
+        }
+    })
+
+
 
 
     
@@ -314,13 +349,33 @@ export default function RequestsPage() {
                 </Select>
             </FormControl>
 
+            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                <InputLabel id="sort-order-label">
+                    Ordina per data
+                </InputLabel>
+
+                <Select
+                    labelId="sort-order-label"
+                    value={sortOrder}
+                    label="Ordina per data"
+                    onChange={(event) => setSortOrder(event.target.value)}
+                >
+                    <MenuItem value="newest">Più recenti</MenuItem>
+                    <MenuItem value="oldest">Più vecchie</MenuItem>
+
+                    <MenuItem value="priority_high">Priorità più alta</MenuItem>
+                    <MenuItem value="priority_low">Priorità più bassa</MenuItem>
+
+                </Select>
+            </FormControl>
+
             {loading ? (
                 <Box sx={{ display: "flex", justifyContent: "center", py: 5 }}>
                     <CircularProgress />
                 </Box>
             ) : (
                 <RequestTable
-                    requests={filteredRequests}
+                    requests={sortedRequests}
                     onDetails={handleDetails}
                     onEdit={handleEdit}
                     onDelete={handleDeleteClick}
