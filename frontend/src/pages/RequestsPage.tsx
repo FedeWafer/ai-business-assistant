@@ -1,0 +1,356 @@
+
+import { useEffect, useState } from "react";
+import {
+    Box,
+    Button,
+    Typography,
+    Alert,
+    CircularProgress,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    TextField,
+} from "@mui/material";
+
+import AddIcon from "@mui/icons-material/Add";
+
+import RequestTable from "../components/requests/RequestTable";
+import RequestForm from "../components/requests/RequestForm";
+import RequestDetails from "../components/requests/RequestDetails";
+import RequestEditForm from "../components/requests/RequestEditForm";
+
+import { requestsService } from "../services/requestsService";
+import type { BusinessRequest } from "../types/request";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { RequestAnalysis } from "../types/requestAnalysis";
+
+export default function RequestsPage() {
+
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const filterStatus = location.state?.status;
+    const filterPriority = location.state?.priority;
+
+
+    const [requests, setRequests] = useState<BusinessRequest[]>([]);
+    const [analyses, setAnalyses] = useState<Record<string, RequestAnalysis>>({});
+    const [searchTerm, setSearchTerm] = useState("")
+    
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    const [formOpen, setFormOpen] = useState(false);
+    const [detailsOpen, setDetailsOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+
+    const [selectedRequest, setSelectedRequest] =
+        useState<BusinessRequest | null>(null);
+
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    useEffect(() => {
+        async function loadRequests() {
+
+            try {
+                setLoading(true);
+                setError("");
+
+                const data = await requestsService.getAll();
+                setRequests(data);
+
+                const analysesData = await Promise.all(
+                    data.map(async (request) => {
+                        const analyses = await requestsService.getAnalyses(request.id);
+
+                        return {
+                            requestId: request.id,
+                            analysis: analyses[0] ?? null
+                        }
+                    })
+                );
+                
+                const analysesMap: Record<string, RequestAnalysis> = {};
+
+                analysesData.forEach(({ requestId, analysis }) => {
+                    if (analysis){
+                        analysesMap[requestId] = analysis;
+                    }
+                });
+               
+                setAnalyses(analysesMap)
+
+
+
+            } catch (err) {
+                console.error("Errore nel caricamento delle richieste:", err);
+                setError("Impossibile caricare le richieste.");
+            } finally {
+                setLoading(false);
+            }
+        }
+        void loadRequests();
+    }, [refreshKey]);
+
+    useEffect(() => {
+        const openRequestId = location.state?.openRequestId;
+
+        if (!openRequestId || loading) {
+            return;
+        }
+
+        const request = requests.find(
+            (item) => item.id === openRequestId
+        );
+
+        if (request) {
+            setSelectedRequest(request);
+            setDetailsOpen(true);
+        }
+
+        navigate(location.pathname, {
+            replace: true,
+            state: null,
+        });
+    }, [location, loading, requests, navigate]);
+
+    const filteredRequests = requests.filter((request) => {
+        if (filterStatus && request.status !== filterStatus) {
+            return false;
+        }
+
+        if (filterPriority ) {
+            const  analysis = analyses[request.id];
+
+            if(!analyses || analysis.priority !== filterPriority){
+                return false;
+            }
+        }
+
+        const search = searchTerm.toLocaleLowerCase().trim();
+
+        if (search) {
+            const matchesSearch =
+                request.contact_name.toLowerCase().includes(search) ||
+                request.contact_email?.toLowerCase().includes(search) ||
+                request.subject.toLowerCase().includes(search);
+
+                if(!matchesSearch){
+                    return false;
+                }
+        }
+
+
+        return true;
+    })
+
+
+    
+
+    function handleCreated() {
+        setRefreshKey((previous) => previous + 1);
+    }
+
+    function handleUpdated() {
+        setRefreshKey((previous) => previous + 1);
+        setSelectedRequest(null);
+        setEditOpen(false);
+    }
+
+    function handleDetails(request: BusinessRequest) {
+        setSelectedRequest(request);
+        setDetailsOpen(true);
+    }
+
+    function handleEdit(request: BusinessRequest) {
+        setSelectedRequest(request);
+        setEditOpen(true);
+    }
+
+    function handleDeleteClick(request: BusinessRequest) {
+        setSelectedRequest(request);
+        setDeleteOpen(true);
+    }
+
+    async function handleDeleteConfirm() {
+        if (!selectedRequest) return;
+
+        try {
+            setDeleting(true);
+            setError("");
+
+            await requestsService.delete(selectedRequest.id);
+
+            setDeleteOpen(false);
+            setSelectedRequest(null);
+            setRefreshKey((previous) => previous + 1);
+        } catch (err) {
+            console.error("Errore nell'eliminazione della richiesta:", err);
+            setError("Impossibile eliminare la richiesta.");
+        } finally {
+            setDeleting(false);
+        }
+    }
+
+    function handleCloseDetails() {
+        setDetailsOpen(false);
+        setSelectedRequest(null);
+    }
+
+    function handleCloseEdit() {
+        setEditOpen(false);
+        setSelectedRequest(null);
+    }
+
+    function handleCloseDelete() {
+        if (deleting) return;
+        setDeleteOpen(false);
+        setSelectedRequest(null);
+    }
+
+    return (
+        <Box>
+            <Box
+                sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    mb: 3,
+                    gap: 2,
+                    flexWrap: "wrap",
+                }}
+            >
+                <Box>
+                    <Typography variant="h4" sx={{fontWeight:700}}>
+                        Richieste
+                    </Typography>
+
+                    <Typography color="text.secondary">
+                        Gestisci le richieste commerciali ricevute.
+                    </Typography>
+                    {(filterStatus || filterPriority) && (
+                        <Alert
+                            severity="info"
+                            sx={{ mt: 2 }}
+                            action={
+                                <Button
+                                    color="inherit"
+                                    size="small"
+                                    onClick={() =>
+                                        navigate(location.pathname, {
+                                            replace: true,
+                                            state: null,
+                                        })
+                                    }
+                                >
+                                    Rimuovi filtro
+                                </Button>
+                            }
+                        >
+                            Filtro attivo:{" "}
+                            {filterStatus === "new" && "Nuove richieste"}
+                            {filterStatus === "waiting" && "Richieste in attesa"}
+                            {filterPriority === "urgent" && "Priorità AI urgente"}
+                        </Alert>
+                    )}
+                    
+                </Box>
+
+                <Button
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    onClick={() => setFormOpen(true)}
+                >
+                    Nuova richiesta
+                </Button>
+            </Box>
+
+            {error && (
+                <Alert severity="error" sx={{ mb: 2 }}>
+                    {error}
+                </Alert>
+            )}
+
+            <TextField
+                fullWidth
+                size="small"
+                label="Cerca richiesta"
+                placeholder="Nome referente, email o oggetto..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                sx={{ mb: 2 }}
+            />
+
+            {loading ? (
+                <Box sx={{ display: "flex", justifyContent: "center", py: 5 }}>
+                    <CircularProgress />
+                </Box>
+            ) : (
+                <RequestTable
+                    requests={filteredRequests}
+                    onDetails={handleDetails}
+                    onEdit={handleEdit}
+                    onDelete={handleDeleteClick}
+                />
+            )}
+
+            <RequestForm
+                open={formOpen}
+                onClose={() => setFormOpen(false)}
+                onCreated={handleCreated}
+            />
+
+            <RequestDetails
+                open={detailsOpen}
+                request={selectedRequest}
+                onClose={handleCloseDetails}
+            />
+
+            <RequestEditForm
+                open={editOpen}
+                request={selectedRequest}
+                onClose={handleCloseEdit}
+                onUpdated={handleUpdated}
+            />
+
+            <Dialog
+                open={deleteOpen}
+                onClose={handleCloseDelete}
+                fullWidth
+                maxWidth="xs"
+            >
+                <DialogTitle>Elimina richiesta</DialogTitle>
+
+                <DialogContent>
+                    Sei sicuro di voler eliminare la richiesta
+                    {" "}
+                    <strong>{selectedRequest?.subject}</strong>?
+                    Questa operazione non può essere annullata.
+                </DialogContent>
+
+                <DialogActions sx={{ px: 3, pb: 2 }}>
+                    <Button onClick={handleCloseDelete} disabled={deleting}>
+                        Annulla
+                    </Button>
+
+                    <Button
+                        color="error"
+                        variant="contained"
+                        onClick={handleDeleteConfirm}
+                        disabled={deleting}
+                    >
+                        {deleting ? (
+                            <CircularProgress size={22} color="inherit" />
+                        ) : (
+                            "Elimina"
+                        )}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </Box>
+    );
+}
