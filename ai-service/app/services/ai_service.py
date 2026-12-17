@@ -47,7 +47,7 @@ async def analyze_request(
 
     headers = {
         "Authorization": f"Bearer {settings.openrouter_api_key}",
-        "Content_Type" : "application/json",
+        "Content-Type" : "application/json",
         "X-Title": "AI Business Assistant",
     }
 
@@ -67,6 +67,10 @@ async def analyze_request(
             headers=headers,
             json=payload,
         )
+
+        if response.status_code >= 400:
+            print("ERRORE OPENROUTER:", response.status_code)
+            print("DETTAGLIO:", response.text)
 
         response.raise_for_status()
 

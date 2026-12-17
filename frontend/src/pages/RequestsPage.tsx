@@ -288,6 +288,88 @@ export default function RequestsPage() {
     };
 
 
+    const exportRequestCSV = () => {
+        const headers = [
+            "Nome contatto",
+            "Email",
+            "Oggetto",
+            "Messaggio",
+            "Fonte",
+            "Stato",
+            "Data creazione",
+            "Categoria AI",
+            "Priorità AI",
+            "Intento cliente",
+            "Riassunto AI",
+            "Informazioni mancanti",
+            "Risposta suggerita AI",
+        ];
+
+        const escapeCSV = (value : string) => {
+            return `"${value.replace(/"/g, '""')}"`;
+        }
+
+        const priorityLabels: Record<string, string> = {
+            low: "Bassa",
+            medium: "Media",
+            high: "Alta",
+            urgent: "Urgente",
+        };
+
+        const requestStatusLabels: Record<string, string> = {
+            new: "Nuova",
+            in_progress: "In lavorazione",
+            waiting: "In attesa",
+            converted: "Convertita",
+            rejected: "Rifiutata",
+        };
+
+        const rows = sortedRequests.map((request) => {
+            const analysis = analyses[request.id];
+
+            return [
+                request.contact_name,
+                request.contact_email ?? "",
+                request.subject,
+                request.message,
+                request.source,
+                requestStatusLabels[request.status] ?? request.status,
+                new Date(request.created_at).toLocaleString("it-IT"),
+
+                analysis?.category ?? "",
+                analysis ? priorityLabels[analysis.priority] ?? analysis.priority : "",
+                analysis?.intent ?? "",
+                analysis?.summary ?? "",
+                analysis?.missing_information?.join(", ") ?? "",
+                analysis?.suggested_reply ?? "",
+            ];
+        });
+
+        const csvContent = [
+            headers,
+            ...rows,
+        ].
+        map((row) => row.map(escapeCSV).join(";"))
+        .join("\r\n");
+
+        const blob = new Blob(
+            ["\uFEFF" + csvContent],
+            {type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement("a")
+
+        link.href = url
+        link.download = "richeste-commerciali.csv"
+
+        document.body.appendChild(link)
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url)
+    };
+
     return (
         <Box>
             <Box
@@ -349,7 +431,13 @@ export default function RequestsPage() {
                     color="secondary"
                     onClick={resetFilter}>
                         Azzera Filtri
-                    </Button>
+                </Button>
+                <Button
+                    variant="outlined"
+                    color="success"
+                    onClick={exportRequestCSV}>
+                        Esporta CSV
+                </Button>
             </Box>
 
             {error && (
