@@ -11,6 +11,10 @@ import {
     DialogContent,
     DialogActions,
     TextField,
+    FormControl,
+    InputLabel,
+    Select,
+    MenuItem,
 } from "@mui/material";
 
 import AddIcon from "@mui/icons-material/Add";
@@ -37,6 +41,7 @@ export default function RequestsPage() {
     const [requests, setRequests] = useState<BusinessRequest[]>([]);
     const [analyses, setAnalyses] = useState<Record<string, RequestAnalysis>>({});
     const [searchTerm, setSearchTerm] = useState("")
+    const [statusFilter, setStatusFilter] = useState("");
     
 
     const [loading, setLoading] = useState(true);
@@ -120,6 +125,10 @@ export default function RequestsPage() {
 
     const filteredRequests = requests.filter((request) => {
         if (filterStatus && request.status !== filterStatus) {
+            return false;
+        }
+
+        if (statusFilter && request.status !== statusFilter){
             return false;
         }
 
@@ -284,6 +293,26 @@ export default function RequestsPage() {
                 onChange={(event) => setSearchTerm(event.target.value)}
                 sx={{ mb: 2 }}
             />
+
+            <FormControl fullWidth size="small" sx={{ mb:2}}>
+                <InputLabel id = "status-filter-label">
+                    Filtra per stato
+                </InputLabel>
+                <Select
+                    labelId="status-filter-label"
+                    value={statusFilter}
+                    label="Filtra per stato"
+                    onChange={(event) => setStatusFilter(event.target.value)}
+                    >
+                    <MenuItem value="">Tutti gli stati</MenuItem>
+                    <MenuItem value="new">Nuova</MenuItem>
+                    <MenuItem value="in_progress">In lavorazione</MenuItem>
+                    <MenuItem value="waiting">In attesa</MenuItem>
+                    <MenuItem value="converted">Convertita</MenuItem>
+                    <MenuItem value="rejected">Rifiutata</MenuItem>
+
+                </Select>
+            </FormControl>
 
             {loading ? (
                 <Box sx={{ display: "flex", justifyContent: "center", py: 5 }}>
