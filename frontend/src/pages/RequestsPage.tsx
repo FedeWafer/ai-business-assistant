@@ -45,6 +45,7 @@ export default function RequestsPage() {
     const [statusFilter, setStatusFilter] = useState("");
     const [sortOrder, setSortOrder] = useState("");
     const [priorityFilter, setPriorityFilter] = useState("")
+    const [aiAnalysisFilter, setAiAnalysisFilter] = useState("")
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     
@@ -130,7 +131,7 @@ export default function RequestsPage() {
 
     useEffect(() => {
         setPage(0);
-    }, [searchTerm, statusFilter, priorityFilter,sortOrder])
+    }, [searchTerm, statusFilter, priorityFilter,sortOrder, aiAnalysisFilter])
 
     const filteredRequests = requests.filter((request) => {
         if (filterStatus && request.status !== filterStatus) {
@@ -155,6 +156,14 @@ export default function RequestsPage() {
             if (!analysis || analysis.priority !== priorityFilter){
                 return false
             }
+        }
+        
+        if (aiAnalysisFilter === "analyzed" && !analyses[request.id]) {
+            return false;
+        }
+
+        if (aiAnalysisFilter === "not_analyzed" && analyses[request.id]) {
+            return false;
         }
 
         const search = searchTerm.toLocaleLowerCase().trim();
@@ -278,6 +287,7 @@ export default function RequestsPage() {
         setSearchTerm("");
         setStatusFilter("");
         setPriorityFilter("");
+        setAiAnalysisFilter("");
         setSortOrder("newest");
 
         navigate(location.pathname, {
@@ -493,6 +503,21 @@ export default function RequestsPage() {
                     <MenuItem value="high">Alta</MenuItem>
                     <MenuItem value="medium">Media</MenuItem>
                     <MenuItem value="low">Bassa</MenuItem>
+                </Select>
+            </FormControl>
+
+            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+                <InputLabel>Analisi AI</InputLabel>
+                <Select
+                    value={aiAnalysisFilter}
+                    label="Analisi AI"
+                    onChange={(event) => {
+                        setAiAnalysisFilter(event.target.value);
+                    }}
+                >
+                    <MenuItem value="">Tutte</MenuItem>
+                    <MenuItem value="analyzed">Analizzate dall'AI</MenuItem>
+                    <MenuItem value="not_analyzed">Non analizzate</MenuItem>
                 </Select>
             </FormControl>
 
