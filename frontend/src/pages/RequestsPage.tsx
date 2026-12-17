@@ -15,6 +15,7 @@ import {
     InputLabel,
     Select,
     MenuItem,
+    TablePagination,
 } from "@mui/material";
 
 import AddIcon from "@mui/icons-material/Add";
@@ -26,7 +27,7 @@ import RequestEditForm from "../components/requests/RequestEditForm";
 
 import { requestsService } from "../services/requestsService";
 import type { BusinessRequest } from "../types/request";
-import { replace, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { RequestAnalysis } from "../types/requestAnalysis";
 
 export default function RequestsPage() {
@@ -44,6 +45,8 @@ export default function RequestsPage() {
     const [statusFilter, setStatusFilter] = useState("");
     const [sortOrder, setSortOrder] = useState("");
     const [priorityFilter, setPriorityFilter] = useState("")
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     
 
     const [loading, setLoading] = useState(true);
@@ -125,6 +128,10 @@ export default function RequestsPage() {
         });
     }, [location, loading, requests, navigate]);
 
+    useEffect(() => {
+        setPage(0);
+    }, [searchTerm, statusFilter, priorityFilter,sortOrder])
+
     const filteredRequests = requests.filter((request) => {
         if (filterStatus && request.status !== filterStatus) {
             return false;
@@ -199,10 +206,11 @@ export default function RequestsPage() {
         }
     })
 
+    const paginatedRequests = sortedRequests.slice(
+        page * rowsPerPage,
+        page * rowsPerPage + rowsPerPage
+    );
 
-
-
-    
 
     function handleCreated() {
         setRefreshKey((previous) => previous + 1);
@@ -275,6 +283,8 @@ export default function RequestsPage() {
             replace: true,
             state: null,
         });;
+
+        setPage(0)
     };
 
 
@@ -423,13 +433,29 @@ export default function RequestsPage() {
                 </Box>
             ) : (
                 <RequestTable
-                    requests={sortedRequests}
+                    requests={paginatedRequests}
                     onDetails={handleDetails}
                     onEdit={handleEdit}
                     onDelete={handleDeleteClick}
                 />
             )}
-
+            <TablePagination
+                component="div"
+                count={sortedRequests.length}
+                page={page}
+                onPageChange={(_, newPage) => setPage(newPage)}
+                rowsPerPage={rowsPerPage}
+                onRowsPerPageChange={(event) => {
+                    setRowsPerPage(parseInt(event.target.value, 10));
+                    setPage(0);
+                }}
+                rowsPerPageOptions={[10, 25, 50]}
+                labelRowsPerPage="Richeste per pagina: "
+                labelDisplayedRows={({from, to, count}) =>
+                    `${from}-${to} di ${count}`
+                    }
+                />
+                
             <RequestForm
                 open={formOpen}
                 onClose={() => setFormOpen(false)}
